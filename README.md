@@ -37,6 +37,8 @@ SQL Server connection values are `MSSQL_SERVER`, `MSSQL_DATABASE`, `MSSQL_USER`,
 
 For each table, the app first reads its Arrow schema, creates a uniquely named ClickHouse staging table, then streams the filtered source rows into it. After the stream finishes, it replaces the old table with the completed staging table. If extraction or insertion fails, the previous target remains in place.
 
+During a load, the terminal reports when SQL Server extraction starts, each batch as it is sent to ClickHouse, and the cumulative row count after each successful insert.
+
 The schema mapper handles common SQL Server scalar types (integers, floats, booleans, strings, binary, dates, timestamps, and decimals). Unsupported Arrow types stop that table with a clear error rather than silently changing the data.
 
 ## ADBC dependencies

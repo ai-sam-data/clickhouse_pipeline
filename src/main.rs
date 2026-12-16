@@ -164,12 +164,30 @@ fn full_refresh_table(
     let query = format!("SELECT {projection} FROM {source_table}{where_sql}");
     let mut read_stmt = source.new_statement()?;
     read_stmt.set_sql_query(&query)?;
-    let reader = read_stmt.execute()?;
+    eprintln!("  Reading rows from SQL Server...");
+    let mut reader = read_stmt.execute()?;
     let insert_sql = format!("INSERT INTO {db}.{stage_q} FORMAT ArrowStream");
-    let mut insert_stmt = target.new_statement()?;
-    insert_stmt.set_sql_query(&insert_sql)?;
-    insert_stmt.bind_stream(reader)?;
-    insert_stmt.execute_update()?;
+    let mut batch_number = 0usize;
+    let mut total_rows = 0usize;
+    while let Some(batch) = reader.next() {
+        let batch = batch?;
+        batch_number += 1;
+        let batch_rows = batch.num_rows();
+        eprintln!(
+            "  Batch {batch_number}: read {batch_rows} rows; inserting into ClickHouse..."
+        );
+
+        let mut insert_stmt = target.new_statement()?;
+        insert_stmt.set_sql_query(&insert_sql)?;
+        insert_stmt.bind(batch)?;
+        insert_stmt.execute_update()?;
+
+        total_rows += batch_rows;
+        eprintln!("  Inserted {total_rows} rows so far");
+    }
+    if batch_number == 0 {
+        eprintln!("  SQL Server returned no rows");
+    }
 
     // The staging table is complete before the old target is removed. This keeps
     // the last successful load available if extraction or insertion fails.
