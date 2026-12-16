@@ -134,7 +134,11 @@ fn full_refresh_table(
     table: &str,
     filter: Option<&str>,
 ) -> Result<()> {
-    let source_table = format!("[{}].[dbo].{}", quote_mssql(&config.databases.source.database), quote_mssql(table));
+    let source_table = format!(
+        "{}.[dbo].{}",
+        quote_mssql(&config.databases.source.database),
+        quote_mssql(table)
+    );
     let where_sql = filter.map(|sql| format!(" WHERE ({sql})")).unwrap_or_default();
     let schema_query = format!("SELECT TOP (0) * FROM {source_table}{where_sql}");
     let mut schema_stmt = source.new_statement()?;
