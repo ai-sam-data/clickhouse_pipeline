@@ -147,7 +147,7 @@ fn full_refresh_table(
     let db = quote_ch(&config.databases.target.database);
     let stage_q = quote_ch(&stage);
     let target_q = quote_ch(table);
-    let create_sql = create_table_sql(&db, &stage_q, &schema)?;
+    let create_sql = create_table_sql(&db, &stage_q, schema.as_ref())?;
     execute_update(target, &create_sql)?;
 
     let query = format!("SELECT * FROM {source_table}{where_sql}");
@@ -169,7 +169,11 @@ fn full_refresh_table(
 }
 
 fn create_table_sql(database: &str, table: &str, schema: &Schema) -> Result<String> {
-    let columns = schema.fields().iter().map(clickhouse_column).collect::<Result<Vec<_>>>()?;
+    let columns = schema
+        .fields()
+        .iter()
+        .map(|field| clickhouse_column(field.as_ref()))
+        .collect::<Result<Vec<_>>>()?;
     if columns.is_empty() { bail!("Source table has no columns"); }
     Ok(format!(
         "CREATE TABLE {database}.{table} ({}) ENGINE = MergeTree ORDER BY tuple()",

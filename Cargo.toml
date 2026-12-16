@@ -8,8 +8,8 @@ description = "Full refresh pipeline from Microsoft SQL Server to ClickHouse usi
 adbc_core = "0.25"
 adbc_driver_manager = "0.25"
 anyhow = "1"
-arrow-array = "58"
-arrow-schema = "58"
+arrow-array = "60.2"
+arrow-schema = "60.2"
 serde = { version = "1", features = ["derive"] }
 serde_yaml = "0.9"
 regex = "1"
