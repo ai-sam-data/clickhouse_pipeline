@@ -140,7 +140,14 @@ fn full_refresh_table(
         quote_mssql(table)
     );
     let where_sql = filter.map(|sql| format!(" WHERE ({sql})")).unwrap_or_default();
-    let schema_query = format!("SELECT TOP (0) * FROM {source_table}{where_sql}");
+    let raw_schema_query = format!("SELECT TOP (0) * FROM {source_table}{where_sql}");
+    let mut raw_schema_stmt = source.new_statement()?;
+    raw_schema_stmt.set_sql_query(&raw_schema_query)?;
+    let raw_schema_reader = raw_schema_stmt.execute()?;
+    let projection = source_projection(raw_schema_reader.schema().as_ref());
+    drop(raw_schema_reader);
+
+    let schema_query = format!("SELECT TOP (0) {projection} FROM {source_table}{where_sql}");
     let mut schema_stmt = source.new_statement()?;
     schema_stmt.set_sql_query(&schema_query)?;
     let schema_reader = schema_stmt.execute()?;
@@ -154,7 +161,7 @@ fn full_refresh_table(
     let create_sql = create_table_sql(&db, &stage_q, schema.as_ref())?;
     execute_update(target, &create_sql)?;
 
-    let query = format!("SELECT * FROM {source_table}{where_sql}");
+    let query = format!("SELECT {projection} FROM {source_table}{where_sql}");
     let mut read_stmt = source.new_statement()?;
     read_stmt.set_sql_query(&query)?;
     let reader = read_stmt.execute()?;
@@ -183,6 +190,23 @@ fn create_table_sql(database: &str, table: &str, schema: &Schema) -> Result<Stri
         "CREATE TABLE {database}.{table} ({}) ENGINE = MergeTree ORDER BY tuple()",
         columns.join(", ")
     ))
+}
+
+fn source_projection(schema: &Schema) -> String {
+    schema
+        .fields()
+        .iter()
+        .map(|field| {
+            let identifier = quote_mssql(field.name());
+            match field.data_type() {
+                DataType::Time32(_) | DataType::Time64(_) => {
+                    format!("CONVERT(varchar(32), {identifier}) AS {identifier}")
+                }
+                _ => identifier,
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn clickhouse_column(field: &Field) -> Result<String> {
