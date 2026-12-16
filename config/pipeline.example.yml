@@ -1,0 +1,68 @@
+databases:
+  source:
+    server: "${MSSQL_SERVER}"
+    database: "${MSSQL_DATABASE}"
+    user: "${MSSQL_USER}"
+    password: "${MSSQL_PASSWORD}"
+  target:
+    host: "${CLICKHOUSE_HOST}"
+    port: 8123
+    database: "${CLICKHOUSE_DATABASE}"
+    user: "${CLICKHOUSE_USER}"
+    password: "${CLICKHOUSE_PASSWORD}"
+
+# Every listed table is fully refreshed. Use "1=1" to load every source row;
+# a WHERE clause can limit the full refresh to a chosen source slice.
+table_types:
+  - with_visit_date
+  - master
+  - with_create_date_and_update_date
+
+with_visit_date:
+  where_clause: "1=1"
+  tables:
+    - T_StoreCoverage
+    - Mapping_JourneyPlan
+
+master:
+  where_clause: "1=1"
+  tables:
+    - Master_Store
+    - AspNetUsers
+    - Master_StoreType
+    - Master_StoreCategory
+    - Master_StoreClass
+    - Master_Channel
+    - Master_Chain
+    - Master_Designation
+    - Right_Master
+    - Master_NonWorkingReason
+    - Master_City
+    - Master_State
+    - Master_Region
+    - Master_SalesTerritoryLayerOne
+    - Master_SalesTerritoryLayerTwo
+    - Master_SalesTerritoryLayerThree
+    - Master_SalesTerritoryLayerFour
+    - Master_Country
+    - Master_Distributor
+    - Master_ShareOfShelfDefinition
+    - Master_VisibilityDefinition
+    - Master_Menu
+    - Master_Visibility
+    - Master_VisibilityReason
+    - Master_VisibilityQuestion
+    - Master_Category
+    - Master_SubCategory
+    - Master_Brand
+    - Master_SubBrand
+
+with_create_date_and_update_date:
+  where_clause: "1=1"
+  tables:
+    - T_StockSingleKPI
+    - T_ShareOfShelfChild
+    - T_ShareOfShelfHeader
+    - Mapping_StoreShareOfShelfTarget
+    - T_Visibility
+    - T_VisibilityImages

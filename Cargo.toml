@@ -1,0 +1,17 @@
+[package]
+name = "clickhouse_pipeline"
+version = "0.1.0"
+edition = "2024"
+description = "Full refresh pipeline from Microsoft SQL Server to ClickHouse using ADBC"
+
+[dependencies]
+adbc_core = "0.25"
+adbc_driver_manager = "0.25"
+anyhow = "1"
+arrow-array = "58"
+arrow-schema = "58"
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+regex = "1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
